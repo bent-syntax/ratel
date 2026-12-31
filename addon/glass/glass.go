@@ -28,6 +28,8 @@ type Desk struct {
 	seq                      uint16
 	answers                  chan []byte
 	dead                     error
+	events                   chan Event
+	closes                   uint32
 	W, H                     int
 }
 
@@ -175,6 +177,9 @@ func (d *Desk) read() {
 		if _, err := io.ReadFull(d.c, b); err != nil {
 			d.lock.Lock()
 			d.dead = fmt.Errorf("glass: the screens are gone: %w", err)
+			if d.events != nil {
+				close(d.events)
+			}
 			d.lock.Unlock()
 			close(d.answers)
 			return
@@ -184,6 +189,8 @@ func (d *Desk) read() {
 			if _, err := io.ReadFull(d.c, more); err == nil {
 				d.answers <- append(b, more...)
 			}
+		} else if b[0] > 1 {
+			d.event(b)
 		}
 	}
 }

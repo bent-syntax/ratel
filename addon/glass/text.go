@@ -14,6 +14,7 @@ import (
 type Font struct {
 	face uintptr
 	lock sync.Mutex
+	px   int
 }
 
 var ft struct {
@@ -52,7 +53,7 @@ func NewFont(px, weight int) (*Font, error) {
 		kind = "sans:medium"
 	}
 	out, _ := exec.Command("fc-match", "-f", "%{file}", kind).Output()
-	f := &Font{}
+	f := &Font{px: px}
 	if file := strings.TrimSpace(string(out)); file == "" || ft.newFace(ft.lib, file, 0, &f.face) != 0 {
 		return nil, errors.New("glass: this desktop has no letters")
 	}

@@ -130,6 +130,9 @@ var kinds = map[string]string{
 	"spin button": "spinner", "table cell": "dataitem", "tree item": "treeitem", "document web": "document", "document frame": "document", "document text": "document",
 	"document spreadsheet": "document", "document presentation": "document", "progress bar": "progressbar", "level bar": "progressbar", "tool tip": "tooltip", "scroll bar": "scrollbar",
 	"table column header": "headeritem", "column header": "headeritem", "row header": "headeritem", "table row header": "headeritem", "status bar": "statusbar",
+	// the names of GTK 4
+	"text box": "edit", "search box": "edit", "checkbox": "checkbox", "radio": "radio", "menu item checkbox": "menuitem", "menu item radio": "menuitem", "tab": "tab", "option": "listitem",
+	"grid cell": "dataitem", "cell": "dataitem", "spinbutton": "spinner", "scrollbar": "scrollbar", "progressbar": "progressbar", "img": "image",
 }
 
 // Look reads the item again.

@@ -86,3 +86,65 @@ func TestFont(t *testing.T) {
 		t.Error("ink", ink)
 	}
 }
+
+func TestCanvas(t *testing.T) {
+	c := NewCanvas(40, 30)
+	c.Fill(-5, -5, 100, 100, 0x010203)
+	c.Frame(10, 10, 20, 10, 2, 8, 0xFFFFFF, []int{0, 0, 20, 30})
+	c.Image([]byte{9, 8, 7}, 1, 1, 0, 0)
+	c.Image([]byte{9, 8, 7}, 1, 1, 40, 30)
+	at := func(x, y int) [4]byte { return [4]byte(c.Px[4*(y*40+x):]) }
+	if at(0, 0) != [4]byte{7, 8, 9, 255} || at(5, 5) != [4]byte{1, 2, 3, 255} || at(15, 10)[0] != 255 || at(15, 12)[0] != 1 || at(10, 10)[0] != 1 || at(25, 10)[0] != 1 {
+		t.Error(at(0, 0), at(5, 5), at(15, 10), at(15, 12), at(10, 10), at(25, 10))
+	}
+}
+
+func TestWindow(t *testing.T) {
+	d, err := Open()
+	if err != nil {
+		t.Skip(err)
+	}
+	defer d.Close()
+	p, err := d.Window("Ratel één", 300, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := NewCanvas(300, 200)
+	f, err := NewFont(15, 400)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Text(f, "one two three four five six seven", 10, 10, 60, 100, 0xFFFFFF, false)
+	light := func(from, to int) (n int) {
+		for i := from * 300; i < to*300; i++ {
+			if c.Px[4*i] > 128 {
+				n++
+			}
+		}
+		return n
+	}
+	if light(10, 30) == 0 || light(30, 60) == 0 || light(150, 200) != 0 {
+		t.Error("the text is not in its lines")
+	}
+	p.Put(c.Px, 300, 200, 0, 0)
+	p.Show(1)
+	time.Sleep(700 * time.Millisecond)
+	out, err := exec.Command("sh", "-c", `w=$(xdotool search --name 'Ratel één') && xdotool windowfocus --sync $w; xdotool mousemove --window $w 40 50 click 1 key Tab && wmctrl -c 'Ratel één'`).CombinedOutput()
+	if err != nil {
+		t.Skip("no xdotool: ", err, string(out))
+	}
+	var got []Event
+	for len(got) == 0 || got[len(got)-1].Kind != "close" {
+		e := d.Next(3)
+		if e.Kind == "" || e.Kind == "gone" {
+			break
+		}
+		if e.Kind != "draw" {
+			got = append(got, e)
+		}
+	}
+	want := []Event{{Kind: "down", X: 40, Y: 50}, {Kind: "up", X: 40, Y: 50}, {Kind: "key", X: 40, Y: 50, Key: 9}, {Kind: "close"}}
+	if len(got) != 4 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] || got[3] != want[3] {
+		t.Errorf("%+v", got)
+	}
+}

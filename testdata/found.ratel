@@ -1,0 +1,605 @@
+Programs that once went wrong. The numbers are those of the review of 2026-12-28.
+//// found1
+fn f(range_: int) -> int {
+    let mut out = 0
+    for range in 0..3 { out += range_ }
+    out
+}
+fn main() { print(f(100)) }
+// out: 300
+//// found2
+fn need(a: float) requires { a > 2.2 } { print(a) }
+fn main() {
+    let x: float = 5
+    need(x / 2)
+}
+// out: 2.5
+//// found3
+fn count(s: str) -> int { len(s) }
+fn inner(s: str) -> int {
+    count(s)
+        - 2
+}
+fn main() { print(inner("abcde")) }
+// has: found3.ratel:4: does this belong to the line above? Then put the - at the end of that line. If not, write it between ( )
+//// found4
+struct P { _id: int, name: str }
+fn main() -> ! {
+    print(to_json(P{_id: 5, name: "An"})?)
+    let mut p = P{_id: 0, name: ""}
+    from_json("\{\"_id\": 7, \"name\": \"Bo\"\}", &p)?
+    print(p)
+}
+// out: {"_id":5,"name":"An"}
+// out: P{_id: 7, name: "Bo"}
+//// found5
+fn ap(f: fn(int) -> int, s: int) -> int { f(s) }
+fn main() {
+    let xs = [1]
+    let a = ap(fn(x: int) -> int { x }, xs[3])
+
+    print(a)
+}
+// has: crash: index out of range [3] with length 1
+// has:   found5.ratel:4 in main
+//// found6
+fn g(n: int) {
+    match n {
+        0 => return,
+        _ => print("x"),
+    }
+}
+fn main() { g(1) }
+// out: x
+//// found7
+fn f() -> {str: int} {
+    {"a": 1}
+}
+fn main() { print(f()) }
+// out: {"a": 1}
+//// found8
+struct point { x: int, y: int }
+fn main() {
+    let p = point{x: 1, y: 2}
+    print(p.x)
+}
+// out: 1
+//// found9
+use "strings"
+fn main() {
+    let s = "a\"b"
+    print("{strings.count(s, `"`)} quotes")
+}
+// out: 1 quotes
+//// found10
+fn load() {
+    let a = max(1, min(2, 3)
+    let b = 3
+    if b == 3 {
+        print("x")
+    }
+}
+
+fn main() {
+    load()
+}
+// has: found10.ratel:7: '}' does not match the '(' of line 2, that is still open
+//// found11
+fn main() {
+    print("a { b", "c")
+}
+// has: found11.ratel:2: a { in this text is never closed. Write \{ for the character itself
+//// found12
+struct P { string: str }
+fn main() { print(P{string: "a"}) }
+// has: found12.ratel:1: string cannot be the name of a field, take another one
+//// found14
+struct P { x: int }
+fn main() {
+    let p = P{x: 1}
+    if p == P{x: 1} { print("same") }
+}
+// has: found14.ratel:4: put ( ) around P{ ... } here, because a { starts the block
+//// found16
+enum Opt { Some(v: int), None }
+fn main() {
+    let mut x = 1
+    let o = Some(42)
+    x = match o { Some(x) => x, None => 0 }
+    print(x)
+}
+// out: 42
+//// found17
+struct File { name: str }
+impl File { fn save(self) -> ! { fail "disk full" } }
+fn main() {
+    let f = File{name: "a.txt"}
+    f.save()
+    print("saved")
+}
+// has: found17.ratel:5: save can fail. Put ? behind it to pass the error on, or catch err { ... } to handle it here
+//// found18
+fn main() {
+    let mut order = [0, 1]
+    let mut rows = [[1], [2]]
+    push(rows[pop(order)], 9)
+    print(rows)
+}
+// out: [[1], [2, 9]]
+//// found19
+struct A { n: int }
+struct B { n: int }
+impl A { fn add(mut self) { self.n += 1 } }
+impl B { fn add(self) -> int { self.n + 1 } }
+fn main() {
+    let a = A{n: 1}
+    a.add()
+    print(a)
+}
+// has: found19.ratel:7: a cannot change. Write let mut a where it is made
+//// found20
+struct Reader { items: [int], pos: int }
+impl Reader { fn next(mut self) -> int { self.pos += 1
+    self.items[self.pos - 1] } }
+fn main() {
+    let mut r = Reader{items: [7, 8], pos: 0}
+    print(r.pos, r.next())
+}
+// out: 0 7
+//// found21
+fn main() {
+    let xs = [1, 2, 3]
+    let mut head = xs[0..1]
+    push(head, 9)
+    print(xs)
+}
+// out: [1, 2, 3]
+//// found22
+fn f() -> int! { fail "x" }
+fn main() {
+    let n = f() catch { while true { break } }
+    print(n)
+}
+// has: found22.ratel:3: this block must end with a int, as its last line
+//// found23
+fn root(x: float) -> float requires { x > 2.0 } { x }
+fn main() {
+    let x: float = 5
+    print(root(x / 2))
+}
+// out: 2.5
+//// found24
+fn ages() -> {str: int} {
+    {"An": 31}
+}
+fn main() { print(ages()) }
+// out: {"An": 31}
+//// found25
+fn main() {
+    let mut xs: [float] = [1, 2]
+    xs = [3, 4]
+    print(xs)
+}
+// out: [3, 4]
+//// found26
+struct Token { string: str }
+fn main() { print(Token{string: "a"}) }
+// has: found26.ratel:1: string cannot be the name of a field, take another one
+//// found27
+struct P { score: int }
+fn main() {
+    let mut m = {"a": P{score: 1}}
+    m["a"].score += 5
+    print(m)
+}
+// has: found27.ratel:4: what is in a map cannot change in its place. Take it out, change it and put it back: let mut x = m[key], then x.n = 1, then m[key] = x
+//// found28
+trait Winner { fn win(mut self, n: int) }
+struct P { score: int }
+impl P { fn win(mut self, n: int) { self.score += n } }
+fn go(mut w: Winner) { w.win(3) }
+fn main() {
+    let mut p = P{score: 1}
+    go(mut p)
+    print(p)
+}
+// out: P{score: 4}
+//// found29
+struct P { n: int }
+impl P { fn win(mut self) { self.n += 1 } }
+fn up(p: &P) { p.win() }
+fn main() { let mut p = P{n: 1}
+ up(&p)
+ print(p) }
+// out: P{n: 2}
+//// found30
+struct point { x: int }
+fn main() {
+    let p = point{x: 1}
+    print(p)
+}
+// out: point{x: 1}
+//// found31
+fn main() {
+    let m = {10: 1, 20: 2}
+    for k, v in m { print("for", k, v) }
+    parallel for k, v in m { print("parallel", k, v) }
+}
+// has: found31.ratel:4: parallel for goes over a list or a range. For a map: parallel for k in keys(m) { ... m[k] ... }
+//// found32
+struct Stats { seen: {int: int} }
+fn main() {
+    let mut s = Stats{seen: {}}
+    parallel for i in 0..200000 { s.seen[i % 1000] = i }
+    print(len(s.seen))
+}
+// has: found32.ratel:4: s is made outside this parallel for: several loops would change it at once. Give each its own place in a list: out[i] = ...
+//// found33
+fn main() {
+    let mut n = 0
+    parallel for i in 0..200000 {
+        let p = &n
+        *p += 1
+    }
+    print(n)
+}
+// has: found33.ratel:4: n is made outside this parallel for: several loops would change it at once. Give each its own place in a list: out[i] = ...
+//// found34
+struct A { n: int }
+impl A { fn add(mut self) { self.n += 1 } }
+struct B { n: int }
+impl B { fn add(self) { print(self.n) } }
+fn main() {
+    let mut a = A{n: 0}
+    parallel for i in 0..200000 { a.add() }
+    print(a.n)
+}
+// has: found34.ratel:7: a is made outside this parallel for: several loops would change it at once. Give each its own place in a list: out[i] = ...
+//// found35
+fn main() {
+    let mut total = 0
+    let add = fn(x: int) { total += x }
+    parallel for i in 0..200000 { add(1) }
+    print(total)
+}
+// has: found35.ratel:4: add changes total, which is made outside this parallel for: several loops would change it at once
+//// found36
+fn first(xs: [int]) -> int
+    ensures { len(xs) == 0 || result == old(xs[0]) }
+{
+    if len(xs) == 0 { return -1 }
+    xs[0]
+}
+fn main() {
+    print(first([7]))
+    print(first([]))
+}
+// out: 7
+// out: -1
+//// found37
+struct Job { last: error, n: int }
+impl Job {
+    fn step(mut self) ensures { old(self.last) == nil } { self.n += 1 }
+}
+fn main() {
+    let mut j = Job{last: nil, n: 0}
+    j.step()
+    print(j.n)
+}
+// out: 1
+//// found38
+fn root(x: float) -> float requires { x > 0.0 } { x }
+fn main() {
+    let x: float = 1
+    print(root(x / 2))
+}
+// out: 0.5
+//// found39
+fn divide(a: int, b: int) -> int requires { b != 0 } { a / b }
+let size = 0
+fn main() {
+    if size == 0 {
+        print("nothing to do")
+        return
+    }
+    print(divide(100, size))
+}
+// out: nothing to do
+//// found40
+fn f(x: int) -> int ensures { result > 0 } { f_body(x) }
+fn f_body(x: int) -> int { x + 1 }
+fn main() { print(f(1)) }
+// out: 2
+//// found41
+// command: run --fast
+use "strings"
+fn f(s: str) -> str requires { strings.hasPrefix(s, "a") } { s }
+fn main() { print(f("abc")) }
+// out: abc
+//// found42
+// command: run --fast
+fn f(mut xs: [int]) -> int requires { pop(xs) > 0 } { len(xs) }
+fn main() {
+    let mut a = [1, 2]
+    print(f(mut a))
+}
+// has: found42.ratel:2: a condition in requires only looks, it cannot change anything
+//// found43
+struct P { log: [int] }
+fn main() {
+    let mut ps = [P{log: []}, P{log: []}]
+    parallel for i in 0..2 { push(ps[i].log, i) }
+    print(ps)
+}
+// out: [P{log: [0]}, P{log: [1]}]
+//// found44
+fn add(a: int, b: int) -> int { a + b }
+fn main() { assert add(1, 2) == 4 }
+// has: crash: assert add(1, 2) == 4 failed: left = 3, right = 4
+// has:   found44.ratel:2 in main
+//// found45
+struct P { s: int }
+impl P { fn win(mut self, n: int) requires { n > 0 } { self.s += n } }
+fn main() {
+    let mut p = P{s: 1}
+    p.win(-5)
+}
+// has: found45.ratel:5: win requires { n > 0 }, but here n = -5 (found45.ratel:2)
+//// found47
+// command: test --leaks
+test "run" {
+    let o = run("cmd", "/c", "echo hi")?
+    assert len(o) > 0
+}
+fn main() { }
+// out: ok     run
+// out: 1 of 1 tests passed, 1 checked for memory leaks: none found
+//// found48
+enum Shape { Circle(r: float), Dot }
+struct S { s: Shape, n: int }
+fn main() {
+    let text = to_json(S{s: Circle(2.5), n: 1}) catch err { "" }
+    print(text)
+    let mut s2 = S{s: Dot, n: 0}
+    from_json(text, &s2) catch err { print("e", err) }
+    print(s2)
+    match s2.s { Circle(r) => print("circle", r), Dot => print("dot") }
+}
+// out: {"s":{"Circle":{"r":2.5}},"n":1}
+// out: S{s: Circle(2.5), n: 1}
+// out: circle 2.5
+//// found49
+struct T { xs: [int] }
+fn small(xs: [int]) -> [int] { filter(xs, fn(x: int) -> bool { x < 0 }) }
+fn main() {
+    print(equal(T{xs: small([1])}, T{xs: []}))
+    print(T{xs: small([1])}, T{xs: []})
+    print(to_json(small([1])) catch err { "ERR" })
+    let mut ys = [1]
+    ys = []
+    print(ys, to_json(ys) catch err { "ERR" })
+}
+// out: true
+// out: T{xs: []} T{xs: []}
+// out: []
+// out: [] []
+//// found50
+// command: test
+fn stop() { exit(0) }
+test "a" { stop() }
+test "b" { assert 1 == 2 }
+fn main() { }
+// has: FAILED a: exit(0) would end the whole program here
+// has:   found50.ratel:2 in stop
+// has:   found50.ratel:3 in the test
+// has: FAILED b: assert 1 == 2 failed: left = 1, right = 2
+// has:   found50.ratel:4 in the test
+// has: 0 of 2 tests passed, none checked for memory leaks
+//// found52
+use "runtime/debug"
+struct Node { name: str, parent: &Node, kid: &Node }
+fn main() {
+    debug.setMaxStack(20000000)   // only to spare the memory of this laptop
+    let mut a = &Node{name: "a", parent: nil, kid: nil}
+    a.kid = &Node{name: "b", parent: a, kid: nil}
+    print(a)
+}
+// out: Node{name: "a", parent: nil, kid: Node{name: "b", parent: ..., kid: nil}}
+//// found57
+struct P { string: str }
+fn main() { print(P{string: "a"}) }
+// has: found57.ratel:1: string cannot be the name of a field, take another one
+//// found58
+fn main() { let m = {"a": 1}
+ let c = copy(m)
+ print(c) }
+// out: {"a": 1}
+//// found59
+fn main() {
+    let mut x = 5
+    let mut xs = [1, 2]
+    let mut m = {"a": "b c"}
+    let mut s = "text"
+    print(&x, &xs, &m, &s)
+    let bs: [byte] = [65, 66]
+    print(bs, "{bs}", [bs], str(bs))
+}
+// out: 5 [1, 2] {"a": "b c"} text
+// out: AB AB [[65, 66]] AB
+//// found61
+// command: test
+let mut last: [str] = []
+fn log(t: str) {
+    push(last, t)
+    if len(last) > 100 { last = last[1..] }
+}
+fn main() {}
+test "log" { log("started") }
+// out: ok     log
+// out: 1 of 1 tests passed, 1 checked for memory leaks: none found
+//// found62
+// command: test
+fn main() {}
+test "parallel" {
+    let mut out: [str] = []
+    for i in 0..100 { push(out, "") }
+    parallel for i in 0..100 { out[i] = "n {i}" }
+    assert out[7] == "n 7"
+}
+// out: ok     parallel
+// out: 1 of 1 tests passed, 1 checked for memory leaks: none found
+//// found63
+// command: test
+fn log(t: str) -> ! {
+    let old = read_file("log.txt") catch err { "" }
+    write_file("log.txt", old + t + "\n")?
+}
+fn main() {}
+test "log adds a line" { log("hello")? }
+// out: ok     log adds a line
+// out:        no leak check: it reaches outside this program, and that would happen many times. ratel test --leaks does it anyway
+// out: 1 of 1 tests passed, none checked for memory leaks
+//// found67
+// command: test
+fn stop() { exit(0) }
+fn main() {}
+test "stop" { stop() }
+test "wrong" { assert 1 == 2 }
+// has: FAILED stop: exit(0) would end the whole program here
+// has:   found67.ratel:2 in stop
+// has:   found67.ratel:4 in the test
+// has: FAILED wrong: assert 1 == 2 failed: left = 1, right = 2
+// has:   found67.ratel:5 in the test
+// has: 0 of 2 tests passed, none checked for memory leaks
+//// found68
+// command: test
+let mut n = 0
+fn next_id() -> int { n += 1; n }
+fn main() {}
+test "ids count up" { let a = next_id(); assert next_id() == a + 1 }
+test "third id" { assert next_id() == 3 }
+// out: ok     ids count up
+// out: ok     third id
+// out:        no leak check: this test does not pass a second time
+// out: 2 of 2 tests passed, 1 checked for memory leaks: none found
+//// found70
+// command: test
+let mut table: [int] = []
+let mut log: [str] = []
+fn main() {}
+fn tab() -> [int] { if len(table) == 0 { for i in 0..300000 { push(table, i * i) } }
+ table }
+test "first time is slow, and leaks" { assert tab()[3] == 9; push(log, "message {len(log)}") }
+// has: LEAK   first time is slow, and leaks
+// has:   found70.ratel:3: log gets longer every time
+// has: 1 of 1 tests passed, 1 checked for memory leaks: 1 with a leak
+//// found73
+// command: test
+struct Store { items: [str] }
+fn load() -> &Store {
+    let mut s = &Store{items: []}
+    for i in 0..5000 { push(s.items, "message {i}") }
+    s
+}
+let store = load()
+fn add(mut s: &Store) { push(s.items, "x") }
+fn main() {}
+test "add" { let mut s = store; add(mut s) }
+// has: LEAK   add
+// has:   found73.ratel:8: store gets longer every time
+// has: 1 of 1 tests passed, 1 checked for memory leaks: 1 with a leak
+//// found76
+enum Prio { Low, High }
+fn main() -> ! {
+  let text = to_json(High)?
+  let mut back = Low
+  from_json(text, &back)?
+  print(text, back)
+  match back { Low => print("low"), High => print("high") }
+}
+// out: "High" High
+// out: high
+//// found77
+// command: test
+fn work(i: int) -> int {
+    let mut t = 0
+    for k in 0..500 { t += k * i }
+    t
+}
+
+test "parallel" {
+    let mut out = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    parallel for i in 0..20 { out[i] = work(i) }
+    assert out[0] == 0
+}
+
+fn main() { print(1) }
+// out: ok     parallel
+// out: 1 of 1 tests passed, 1 checked for memory leaks: none found
+//// found78
+// command: test
+use "net/http"
+let mut seen: [str] = []
+fn page(w: http.ResponseWriter, r: &http.Request) { push(seen, r.URL.path) }
+fn remember(p: str) { push(seen, p) }
+fn main() {}
+test "remember" { remember("/a") }
+// has: LEAK   remember
+// has:   found78.ratel:3: seen gets longer every time
+// has: 1 of 1 tests passed, 1 checked for memory leaks: 1 with a leak
+//// found80
+fn main() -> ! { let done = filter([1, 2], fn(x: int) -> bool { x > 5 })
+ print(done, to_json(done)?) }
+// out: [] []
+//// found82
+enum Job { Program(words: [str]), Nothing }
+fn main() { let a = Program(["x"])
+ print(a == Nothing)
+ print(a == Program(["x"])) }
+// has: found82.ratel:3: this has a list or map in it, so == does not work. Use equal(a, b)
+// has: found82.ratel:4: this has a list or map in it, so == does not work. Use equal(a, b)
+//// found85
+fn main() { let a = {"x": 1}
+ let b = copy(a)
+ print(b) }
+// out: {"x": 1}
+//// found86
+struct S { m: {str: int}, xs: [int] }
+fn main() { let mut s = S{m: {"a": 1}, xs: [1]}
+ s.xs = []
+ s.m = {}
+ print(s) }
+// out: S{m: {}, xs: []}
+//// found87
+struct Acc { cents: int }
+impl Acc { fn take(mut self, n: int) requires { n <= self.cents } { self.cents -= n } }
+fn main() { let mut a = Acc{cents: 5}
+ a.take(9) }
+// has: crash: take requires { n <= self.cents }, but n = 9, self.cents = 5
+// has:   found87.ratel:2 in Acc.take
+// has:   found87.ratel:4 in main
+//// found88
+struct P { n: int }
+fn main() { let mut ps = [P{n: 1}, P{n: 2}]
+ for p in ps { p.n = 9 }
+ print(ps) }
+// has: found88.ratel:3: p cannot change. It is a copy of the item. To change the list itself: for i, p in list { list[i] = ... }
+//// found89
+struct P { n: int }
+fn main() { let xs = [P{n: 2}, P{n: 1}]
+ print(sort_by(xs, fn(a: P, b: P) -> bool { a.n < b.n })) }
+// has: found89.ratel:3: sort_by takes a function that gives what to sort on: sort_by(people, fn(p: Person) -> int { p.age })
+//// found90
+fn main() { let ages = {"An": 31, "Bo": 25}
+ for name in ages { print(name) }
+ for c in "hé" { print(c) } }
+// has: found90.ratel:2: a map has keys and values: for key, value in m { ... }, or for key in keys(m) { ... }
+//// found91
+use "sync"
+struct Box { items: [int], lock: sync.Mutex }
+impl Box { fn count(self) -> int {
+ self.lock.lock()
+ len(self.items) } }
+fn main() { let mut b = Box{items: [1], lock: sync.Mutex{}}
+ print(b.count()) }
+// has: found91.ratel:4: self is a copy here, and so is its lock: it protects nothing. Write mut self between the ( ) of the function

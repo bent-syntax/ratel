@@ -1,0 +1,489 @@
+Programs that went wrong in the second review of 2026-12-28.
+//// piece1
+use "strings"
+fn main() {
+    let xs = [1, 2]
+    let line = strings.trimSpace(" no colon here ")
+    print(line[..2], line[3..], xs[1..], xs[..1])
+    print(line[..strings.index(line, ":")])
+}
+// has: no colon here [2] [1]
+// has: crash: slice bounds out of range [:-1]
+// has:   piece1.ratel:6 in main
+//// piece2
+fn main() {
+    let mut xs: [int] = []
+    for i in 0..5 { push(xs, i) }
+    let ys = xs[..3]
+    print(ys[1..], xs[..len(xs)])
+    print(xs[..6])
+}
+// has: [1, 2] [0, 1, 2, 3, 4]
+// has: crash: slice bounds out of range [:6] with capacity 5
+//// piece3
+use "crypto/sha256"
+use "encoding/hex"
+fn main() {
+    let h = sha256.sum256(bytes("abc"))
+    print(len(h[..4]), hex.encodeToString(h[..]))
+    let mut s = sha256.new()
+    s.write(bytes("abc"))
+    print(hex.encodeToString(s.sum(nil))[..8])
+}
+// out: 4 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+// out: ba7816bf
+//// second1
+use "bytes"
+use "strings"
+use "math"
+fn main() {
+    let _, rest, _ = bytes.cut(bytes("k=abc"), bytes("="))
+    let mut head = rest[0..1]
+    push(head, 88)
+    let _, value, _ = strings.cut("lamp=on", "=")
+    let mut parts = [value]
+    print(rest, equal([value], ["on"]))
+    parts = []
+    let m, e = math.frexp(8.0)
+    let mut out = [0, 0, 0, 0]
+    parallel for i in 0..e { out[i] = i }
+    print(parts, m, out)
+}
+// out: abc true
+// out: [] 0.5 [0, 1, 2, 3]
+//// variant1
+enum Side { X, O }
+enum State { Busy, Won(by: Side) }
+fn main() {
+    match Won(O) {
+        Won(X) => print("X has won"),
+        _ => print("X has not won"),
+    }
+}
+// has: variant1.ratel:5: X is a variant, but here stands a new name for the field by
+//// variant2
+enum Expr { Num(n: int), Neg(e: &Expr), Zero }
+fn value(e: &Expr) -> int { match *e { Num(n) => n, Neg(x) => -value(x), Zero => 0 } }
+fn main() { print(value(&Neg(&Num(5))), value(&Neg(&Zero))) }
+// out: -5 0
+//// variant3
+fn five() -> int { 5 }
+fn main() { let r = &five()
+    print(*r) }
+// has: variant3.ratel:2: & needs something with a name
+//// copies
+struct Board { cells: [[int]] }
+fn main() {
+    let grid = [[1, 2], [3, 4]]
+    let mut next = copy(grid)
+    next[0][0] = 100
+    let a = Board{cells: grid}
+    let mut b = copy(a)
+    b.cells[1][1] = 9
+    print(grid, next, a, b)
+}
+// out: [[1, 2], [3, 4]] [[100, 2], [3, 4]] Board{cells: [[1, 2], [3, 4]]} Board{cells: [[1, 2], [3, 9]]}
+//// sensors
+trait Sensor { fn read(mut self) -> int }
+struct Clock { n: int }
+impl Clock { fn read(mut self) -> int { self.n += 1
+    self.n } }
+fn main() {
+    let mut c = Clock{n: 0}
+    let sensors: [Sensor] = [&c]
+    for s in sensors { print(s.read()) }
+    for s in sensors { print(s.read()) }
+}
+// out: 1
+// out: 2
+//// whole1
+fn main() {
+    let steps = int(2.5 * 1.5)
+    print(steps)
+}
+// has: whole1.ratel:2: (2.5 * 1.5) is not a whole number. Use math.round, math.floor or math.trunc first
+//// whole2
+fn main() { let xs = [3, 4]
+    print(sum(xs) / 2.0) }
+// has: whole2.ratel:2: 2.0 is not a whole number, but the other side is one
+//// whole3
+use "strings"
+fn main() { print(strings.count("a.b.c", ".") * 2.0) }
+// has: whole3.ratel:2: 2.0 is not a whole number, but the other side is one
+//// whole4
+fn main() { let n = 5
+    let x: float = 5
+    print(float(n) / 2.0, x / 2.0, 2.0 * x, 5 / 2.0, 1 << 3) }
+// out: 2.5 2.5 10 2.5 8
+//// any1
+fn main() {
+    let mut m: {str: any} = {}
+    from_json(`{"n": 1}`, &m) catch { }
+    let n: int = m["n"]
+    print(n)
+}
+// has: any1.ratel:4: what is in an any has no type that is known here
+//// library
+// command: check
+fn twice(x: int) -> int { x * 2 }
+// out: no mistakes found
+//// web1
+use "net/http"
+use "net"
+use "time"
+let names = ["a", "b"]
+fn page(w: http.ResponseWriter, r: &http.Request) {
+    let i = parse_int(r.URL.query().get("i")) catch { 0 }
+    w.write(bytes(names[i])) catch { }
+}
+fn main() -> ! {
+    http.handleFunc("/", page)
+    http.handleFunc("/b", fn(w: http.ResponseWriter, r: &http.Request) { page(w, r) })
+    let l = net.listen("tcp", "127.0.0.1:0")?
+    time.afterFunc(0, fn() { http.serve(l, nil) catch { } })
+    print(http_get("http://{l.addr()}/?i=1")?)
+    print(http_get("http://{l.addr()}/?i=5") catch err { "failed" })
+    print(http_get("http://{l.addr()}/b?i=5") catch err { "failed" })
+    print(http_get("http://{l.addr()}/?i=0")?)
+    fail "the end"
+}
+// has: crash in one request, the server goes on: index out of range [5] with length 2
+// has:   web1.ratel:7 in page
+// has: error: the end
+//// range1
+fn main() { let xs = [10, 20]
+    for i in 0..xs { print(i) } }
+// has: range1.ratel:2: from..to needs two whole numbers of one type
+//// range2
+fn main() { for i in 0.."four" { print(i) } }
+// has: range2.ratel:1: from..to needs two whole numbers of one type
+//// range3
+fn main() { for i in 0..2.5 { print(i) } }
+// has: range3.ratel:1: from..to needs two whole numbers of one type
+//// range4
+use "strings"
+fn main() {
+    let n: u8 = 3
+    let far: i64 = 3
+    for i in 0..n { print(i) }
+    for i in 1..n { print(i) }
+    for i in far..5 { print(i) }
+    for i in 0..strings.count("aa", "a") { print(i) }
+    for _ in 1..3 { print("x") }
+}
+// out: 0
+// out: 1
+// out: 2
+// out: 1
+// out: 2
+// out: 3
+// out: 4
+// out: 0
+// out: 1
+// out: x
+// out: x
+//// slip1
+use "strconv"
+fn main() { print("{strconv.atoi("5")}") }
+// has: slip1.ratel:2: atoi can fail
+//// slip2
+use "strconv"
+fn main() { print(strconv.atoi("5")) }
+// has: slip2.ratel:2: atoi can fail
+//// slip3
+use "fmt"
+fn main() { let mut k = 0
+    fmt.println("hi")
+    fmt.sscanf("abc", "%d", &k)
+    print(k) }
+// has: slip3.ratel:4: sscanf can fail
+//// words1
+fn first<T: any>(xs: [T]) -> T { xs[0] }
+fn main() { print(first([])) }
+// has: words1.ratel:2: in call to first, cannot infer T
+//// words2
+fn main() { let xs = [1, "a"]
+    print(xs) }
+// has: words2.ratel:1: the items of a list must have one type: here int and str
+//// words3
+fn main() { let ages = {"a": 1,
+        "b": "c"}
+    print(ages) }
+// has: words3.ratel:2: cannot use "c" (str) as int value
+//// words4
+fn main() { print(map([1, 2], fn(s: str) -> str { s })) }
+// has: words4.ratel:1: the function gets the items of the list, so it must be fn(int) and not fn(str)
+//// words5
+fn main() { let z: {str: {str: [int]}} = 5
+    print(z) }
+// has: {str: {str: [int]}}
+//// words6
+fn main() { let r: &int = 5
+    print(r) }
+// has: as &int value
+//// words7
+use "strconv"
+fn main() { print(strconv.atoi("5") + 1) }
+// has: words7.ratel:2: this call gives a value and an error
+// has: put ? behind it
+//// words8
+use "strings"
+fn main() { let t = strings.toUpper("x") catch { "a" }
+    print(t) }
+// has: words8.ratel:2: strings.ToUpper cannot fail, so ? or catch has nothing to do here
+//// line1
+struct P { x: int }
+fn main() {
+    let p = P{x: 1}
+    if p.x > 0 &&
+        p.x == "b" {
+        print(p)
+    }
+}
+// has: line1.ratel:5: 
+//// line2
+fn main() {
+    let xs = [1]
+    if len(xs) == 1 &&
+        xs[7] == 2 { print("x") }
+}
+// has: line2.ratel:4 in main
+//// kinds1
+enum Shape { Circle(r: float), Dot }
+fn twice(xs: [float]) -> [float] { map(xs, fn(x: float) -> float { x * 2 }) }
+fn small(xs: [int]) -> [int] { filter(xs, fn(x: int) -> bool { x < 0 }) }
+fn none() -> {str: int} { {} }
+fn main() {
+    print(equal(Circle(2.0), Dot), equal(Circle(2.0), Circle(2.0)), equal(Circle(2.0), Circle(1.0)))
+    print(equal(twice([1, 2]), [100, 200]), equal(twice([1, 2]), [2, 4]))
+    print(equal(small([1]), []), equal([], small([1])))
+    assert equal(small([1]), [])
+    assert equal([], small([1]))
+    assert equal(none(), {})
+    assert equal({}, none())
+    let mut m: {str: any} = {}
+    from_json(`{"n": 1}`, &m) catch { }
+    print(equal(m["n"], 1), equal(m["n"], 2), equal(m["n"], "1"))
+    assert equal([1.5], [7, 8, 9])
+}
+// has: false true false
+// has: false true
+// has: true true
+// has: true false false
+// has: crash: assert equal([1.5], [7, 8, 9]) failed: left = [1.5], right = [7, 8, 9]
+//// kinds2
+fn main() { print(equal(1, "a")) }
+// has: kinds2.ratel:1: equal needs two values of one type
+//// minus1
+use "strings"
+fn dots(s: str) -> int {
+    strings.count(s, ".")
+        - 2
+}
+fn main() { print(dots(".....")) }
+// has: minus1.ratel:4: does this belong to the line above?
+//// minus2
+fn total(xs: [int]) -> int {
+    return sum(xs)
+        - 2
+}
+fn main() { print(total([5])) }
+// has: minus2.ratel:3: does this belong to the line above?
+//// minus3
+fn both(xs: [int]) -> int {
+    let mut t = 0
+    t = sum(xs) + len(xs)
+        - 2
+}
+fn main() { print(both([5])) }
+// has: minus3.ratel:4: does this belong to the line above?
+//// minus4
+fn hello() { print("hello") }
+fn down(x: int) -> int {
+    hello()
+    -x
+}
+fn main() { print(down(3)) }
+// out: hello
+// out: -3
+//// outside1
+// command: test
+use "os"
+let save = fn(s: str) -> ! {
+    let old = os.readFile("outside1.log") catch { [] }
+    os.writeFile("outside1.log", bytes(str(old) + s), 420)?
+}
+fn main() {}
+test "save" { save("a")?
+    assert str(os.readFile("outside1.log")?) == "a" }
+// has: it reaches outside this program
+// has: 1 of 1 tests passed
+//// second2
+fn main() {
+    let mut hits = 0
+    let add = fn() { hits += 1 }
+    let same = add
+    parallel for i in 0..200 { same() }
+    print(hits)
+}
+// has: second2.ratel:5: same changes hits, which is made outside this parallel for
+//// second3
+fn each(f: fn()) { f() }
+fn main() {
+    let mut hits = 0
+    let mut add = fn() { }
+    add = fn() { hits += 1 }
+    add()
+    parallel for i in 0..200 { each(add) }
+    print(hits)
+}
+// has: second3.ratel:7: add changes hits, which is made outside this parallel for
+//// text1
+use "strings"
+fn main() { for c in strings.toLower("AB") { print(c) } }
+// has: text1.ratel:2: for the characters of a text: for c in chars(s) { ... }
+//// text2
+use "net/http"
+fn main() { let h = http.Header{}
+    h.set("A", "x")
+    for _, v in h { print(v) }
+    for k in h { print(k) } }
+// has: text2.ratel:5: a map has keys and values
+//// text3
+use "strings"
+fn main() { for w in strings.fields("a b") { print(w) } }
+// out: a
+// out: b
+//// pi
+use "math"
+fn half(x: f32) -> f32 { x / 2 }
+fn big() -> i64 { 5 }
+fn far() -> u64 { 18446744073709551615 }
+fn main() {
+    let r: f32 = 3
+    print(half(r) * math.pi, math.pi * half(r), math.maxInt32 > big())
+    assert big() < math.maxInt64
+    assert far() == math.maxUint64
+    assert r < math.pi
+    assert math.pi > 3
+    assert big() == math.maxInt64
+}
+// has: 4.712389 4.712389 true
+// has: failed: left = 5, right = 9223372036854775807
+//// empty1
+fn ages(n: int) -> {str: int} {
+    let m: {str: int} = match n { 1 => {"An": 31}, _ => {} }
+    print("looked up {n}")
+    m
+}
+fn main() { print(ages(1), ages(2)) }
+// out: looked up 1
+// out: looked up 2
+// out: {"An": 31} {}
+//// mixed
+fn main() {
+    let xs = [1, 2.5]
+    let m = {"a": 1, "b": 2.5}
+    print(xs, m)
+}
+// out: [1, 2.5] {"a": 1, "b": 2.5}
+//// looks
+use "os"
+fn main() -> ! {
+    os.stderr.writeString("panic: no paper\n")?
+    os.stderr.writeString("still ")?
+    os.stderr.writeString("panic: busy\n")?
+}
+// out: panic: no paper
+// out: still panic: busy
+//// order3
+struct Reader { pos: int }
+impl Reader {
+    fn at(self, n: int) -> str { "{self.pos}-{n}" }
+    fn next(mut self) -> int { self.pos += 1; self.pos }
+    fn add(mut self, n: int) { self.pos += n }
+    fn twice(self) -> str { self.at(self.pos * 2) }
+}
+let mut i = 0
+fn next() -> int { i += 1; i }
+fn may() -> int! { i += 1; i }
+fn put(mut place: int, value: int) { place = value }
+fn at(r: Reader, n: int) -> str { r.at(n) }
+struct Box { f: fn(int) -> int, items: [int] }
+fn main() -> ! {
+    let mut seen = 0
+    let visit = fn(n: int) -> int { seen += 1; n }
+    seen += visit(10)
+    print(seen)
+    let mut out = "a"
+    let word = fn() -> str { out += "b"; "c" }
+    out += word()
+    print(out)
+    let mut xs = [0, 0, 0]
+    xs[i] += next()
+    i = 0
+    xs[next()] += next()
+    i = 0
+    i += may()?
+    print(xs, i)
+    let mut r = Reader{pos: 0}
+    print(at(r, r.next()), r.twice())
+    r.pos = 0
+    print(r.at(r.next()))
+    let p = &r
+    print(p.at(p.next()))
+    let mut f = fn(n: int) -> int { n + 1 }
+    let change = fn() -> int { f = fn(n: int) -> int { n + 100 }; 1 }
+    print(f(change()))
+    let mut b = Box{f: fn(n: int) -> int { n + 1 }, items: [1]}
+    let swap = fn() -> int { b.f = fn(n: int) -> int { n + 100 }; b.items[0] = 9; 1 }
+    print("{b.items} {b.f(swap())}")
+    xs = [0, 0, 0]
+    i = 0
+    put(mut xs[i], next())
+    put(mut xs[i], may()?)
+    print(xs)
+    let mut rs = [Reader{pos: 0}, Reader{pos: 0}, Reader{pos: 0}]
+    i = 0
+    rs[i].add(next())
+    rs[i].add(may()?)
+    print(rs[0].at(0), rs[1].at(0), rs[2].at(0))
+    let mut rows = [[0], [10], [20]]
+    i = 0
+    push(rows[i], next())
+    push(rows[i], may()?)
+    print(rows)
+    let clear = fn() -> int { xs[0] = 0; 7 }
+    print("{xs} {clear()}")
+    print("{xs} {clear()} {may()?}")
+}
+// out: 10
+// out: ac
+// out: [1, 2, 0] 1
+// out: 0-1 1-2
+// out: 0-1
+// out: 1-2
+// out: 2
+// out: [1] 2
+// out: [1, 2, 0]
+// out: 1-0 2-0 0-0
+// out: [[0, 1], [10, 2], [20]]
+// out: [1, 2, 0] 7
+// out: [0, 2, 0] 7 3
+//// leave3
+fn find(xs: [int], x: int) -> int {
+    let mut at = [0]
+    let mut i = 0
+    for y in xs {
+        at[i] = if y == x { return i } else { continue }
+    }
+    -1
+}
+fn main() { print(find([1, 2], 1)) }
+// out: 0
+//// big3
+fn main() {
+    let far = 24 * 60 * 60 * 1000000000 * 1000000
+}
+// has: big3.ratel:2: (((24 * 60) * 60
+// has: is too big for int

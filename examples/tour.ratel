@@ -1,0 +1,114 @@
+// A tour of Ratel. Run it with: ratel run examples/tour.ratel
+use "strings"
+
+enum Shape {
+    Circle(r: float),
+    Rect(w: float, h: float),
+    Dot,
+}
+
+struct Player {
+    name: str,
+    score: int,
+}
+
+impl Player {
+    fn title(self) -> str {
+        if self.score >= 10 { "champion" } else { "beginner" }
+    }
+
+    fn win(mut self, points: int)
+        requires { points > 0 }
+        ensures { self.score == old(self.score) + points }
+    {
+        self.score += points
+    }
+}
+
+// A contract, as in Rattle: what the caller must do, and what comes back.
+fn divide(a: int, b: int) -> int
+    requires { b != 0 }
+    ensures { result * b + a % b == a }
+{
+    a / b
+}
+
+fn area(s: Shape) -> float
+    ensures { result >= 0.0 }
+{
+    match s {
+        Circle(r) => 3.14159 * r * r,
+        Rect(w, h) => w * h,
+        Dot => 0.0,
+    }
+}
+
+fn largest<T: ord>(xs: [T]) -> T
+    requires { len(xs) > 0 }
+{
+    let mut best = xs[0]
+    for x in xs {
+        if x > best { best = x }
+    }
+    best
+}
+
+fn double_all(mut xs: [int]) {
+    for i in 0..len(xs) { xs[i] *= 2 }
+}
+
+// The ! means: this can fail. ? passes the error on.
+fn age(text: str) -> int! {
+    let n = parse_int(text)?
+    if n < 0 { fail "an age cannot be negative: {n}" }
+    n
+}
+
+fn main() -> ! {
+    let mut p = Player{name: "An", score: 7}
+    p.win(5)
+    print("{p.name} is a {p.title()} with {p.score} points")
+    print(p)
+
+    for s in [Circle(2.0), Rect(3.0, 4.0), Dot] {
+        print("{s} has area {area(s):.2}")
+    }
+
+    let mut xs = [3, 9, 4]
+    push(xs, 1)
+    double_all(mut xs)
+    print(xs, "largest:", largest(xs), "sorted:", sort(xs))
+
+    let ages = {"An": "31", "Bo": "minus two", "Cas": "-4"}
+    for name in keys(ages) {
+        let a = age(ages[name]) catch err {
+            print("  {name}: {err}")
+            continue
+        }
+        print("  {name} is {a}")
+    }
+
+    let words = map(strings.fields("fast on  every computer"), fn(w: str) -> str { strings.toUpper(w) })
+    print(strings.join(words, "-"))
+
+    // All processors at once. Every turn has its own place in the list.
+    let mut squares = [0, 0, 0, 0, 0, 0]
+    parallel for i in 0..len(squares) { squares[i] = i * i }
+    print(squares, "sum", sum(squares))
+
+    write_file("tour.txt", "hello from {os_name()}")?
+    print(read_file("tour.txt")?)
+    print("17 / 5 =", divide(17, 5))
+}
+
+test "divide rounds to zero" {
+    assert divide(17, 5) == 3
+    assert divide(-17, 5) == -3
+}
+
+test "age refuses nonsense" {
+    let _, err = age("x")
+    assert err != nil
+    let a = age("12")?
+    assert a == 12
+}

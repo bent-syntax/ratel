@@ -1,0 +1,39 @@
+// Looks and listens for a moment. Run it with: ratel run examples/camera.ratel
+// Another camera, a video or an address: ratel run examples/camera.ratel video.mp4
+use "camera"
+use "mic"
+
+fn look(what: str, seconds: float) -> ! {
+    let cam = camera.open(what)?
+    let first = cam.next()?
+    print("Pictures of {first.w} x {first.h}")
+    let begin = now()
+    let mut n = 0
+    let mut light = first.brightness()
+    while now() - begin < seconds {
+        let p = cam.next() catch err { print(err); break }
+        n += 1
+        light = p.brightness()
+    }
+    print("{float(n) / (now() - begin):.1} pictures a second, light {light:.0} of 255")
+    cam.close()
+}
+
+fn listen(what: str, pieces: int) -> ! {
+    let ear = mic.open(what)?
+    let mut loudest = -100.0
+    for i in 0..pieces {                    // a piece is 80 milliseconds
+        let sound = ear.next() catch err { print(err); break }
+        loudest = max(loudest, mic.loud(sound))
+    }
+    print("The loudest was {loudest:.0} dB (0 is the most there can be, -100 is silence)")
+    ear.close()
+}
+
+fn main() {
+    let what: str = if len(args()) > 0 { args()[0] } else { "" }
+    print("Cameras:", camera.list() catch err { print(err); exit(1) })
+    print("Microphones:", mic.list() catch err { print(err); exit(1) })
+    look(what, 2.0) catch err { print(err) }
+    listen(what, 25) catch err { print(err) }
+}

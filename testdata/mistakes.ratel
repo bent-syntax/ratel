@@ -1,0 +1,24 @@
+Programs that must be refused, each with a clear message.
+//// const_requires
+fn div(a: int, b: int) -> int requires { b != 0 } { a / b }
+fn main() { print(div(10, 0)) }
+// has: div requires { b != 0 }, but here a = 10, b = 0
+//// immutable
+fn main() { let x = 1
+ x = 2 }
+// has: x cannot change
+//// forgotten_variant
+enum C { Red, Green }
+fn main() { match Red { Red => print("r") } }
+// has: this match forgets Green
+//// unhandled
+fn main() { let t = read_file("nope") }
+// has: read_file can fail
+//// types
+fn main() { let s: str = 5
+ print(s) }
+// has: cannot use 5 (int) as str value
+//// race
+fn main() { let mut t = 0
+ parallel for i in 0..10 { t += i } }
+// has: t is made outside this parallel for

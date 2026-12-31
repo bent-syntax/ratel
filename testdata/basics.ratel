@@ -1,0 +1,30 @@
+The basics.
+//// basics
+fn guarded(d: int) -> bool { d != 0 && div(10, d) > 1 }
+fn div(a: int, b: int) -> int requires { b != 0 } ensures { result * b + a % b == a } { a / b }
+fn find(xs: [int], x: int) -> int {
+    for i, y in xs {
+        match y == x { true => { return i }, false => {} }
+    }
+    -1
+}
+fn first_big(xs: [int]) -> int {
+    let mut got = 0
+    for x in xs { match x { 1 | 2 => {}, _ => { got = x; break } } }
+    got
+}
+fn main() {
+    let zero = 0
+    print(zero != 0 && div(1, zero) > 0, guarded(3))
+    print(find([4, 5, 6], 6), find([], 1), first_big([1, 2, 9, 10]))
+    let len = "a variable may have the name of a built-in"
+    print(len)
+    let word: str = if zero == 0 { "none" } else { "some" }
+    print("{word} {1.5:.2} \{x\} {"in{zero}side"}")
+    print({"b": 2, "a": 1}, [1.5, 2], ["x"], [[1], [2, 3]])
+}
+// out: false true
+// out: 2 -1 9
+// out: a variable may have the name of a built-in
+// out: none 1.50 {x} in0side
+// out: {"a": 1, "b": 2} [1.5, 2] ["x"] [[1], [2, 3]]

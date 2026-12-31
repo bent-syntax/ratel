@@ -1,0 +1,1 @@
+lamps.wav: "the yellow lamps would light up", 2.7 seconds of utterance 1089-134686-0001 of LibriSpeech test-clean (openslr.org/12), licence CC BY 4.0. Cut out of test_wavs/0.wav of the model that "ratel get wake" downloads.

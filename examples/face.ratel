@@ -1,0 +1,33 @@
+// Says who it sees. Get the models once with: ratel get face
+//   ratel run examples/face.ratel learn An an.jpg       learn a face from a picture, a few times for each person
+//   ratel run examples/face.ratel who party.jpg         who is in this picture?
+//   ratel run examples/face.ratel                       who is in front of the camera?
+use "camera"
+use "face"
+
+fn seen(book: &face.Book, p: &camera.Picture) -> str! {
+    let mut text = ""
+    for f in face.find(p)? {
+        let name = book.who(p, f)?
+        let who: str = if name == "" { "somebody I don't know" } else { name }
+        text += "{who} at {f.x}, {f.y} ({f.w} x {f.h}, {f.score * 100.0:.0}% sure that it is a face)\n"
+    }
+    text
+}
+
+fn main() -> ! {
+    let book = face.open("people.json")?     // stays on this computer. A photo of An also is An: this is no lock
+    let words = args()
+    if len(words) == 3 && words[0] == "learn" {
+        book.learn(words[1], camera.load(words[2])?)?
+        print("Now I know", book.names())
+    } else if len(words) == 2 && words[0] == "who" {
+        print(seen(book, camera.load(words[1])?)?)
+    } else {
+        let cam = camera.open("")?
+        while true {
+            print(seen(book, cam.next()?)?)
+            sleep(1.0)
+        }
+    }
+}

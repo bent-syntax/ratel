@@ -1,0 +1,16 @@
+// Waits for your own wake words. First once: ratel get wake. Then: ratel run examples/wake.ratel
+// With a sound file instead of the microphone: ratel run examples/wake.ratel talk.wav
+use "wake"
+use "mic"
+
+fn main() -> ! {
+    let ear = wake.load("hey nova", "stop")?          // any English words, as many as you like
+    let from: str = if len(args()) > 0 { args()[0] } else { "" }
+    let m = mic.open(from)?
+    print("Say: hey nova. Say stop to end.")
+    while true {
+        let word = ear.wait(m)?
+        print("I heard: {word}")
+        if word == "stop" { return }
+    }
+}

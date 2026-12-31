@@ -1,0 +1,18 @@
+// Writes down what you say, in Dutch, English or 23 other languages. First once: ratel get speech. Then: ratel run examples/speech.ratel
+// With a sound file instead of the microphone: ratel run examples/speech.ratel talk.wav
+use "speech"
+use "mic"
+use "strings"
+
+fn main() -> ! {
+    let ear = speech.load()?
+    let from = args()
+    let source: str = if len(from) > 0 { from[0] } else { "" }
+    let m = mic.open(source)?
+    print("Say something. Say stop to end.")
+    while true {
+        let text = ear.listen(m, 60)?          // "" when nobody talks for a minute
+        if text != "" { print(text) }
+        if strings.trim(strings.toLower(text), " .!") == "stop" { return }
+    }
+}

@@ -1,0 +1,48 @@
+Memory leak checks. Numbers of bytes differ, so the expected texts are only parts of the output.
+//// test_finds_them
+// command: test
+use "time"
+let mut history: [str] = []
+let mut cache: {int: str} = {}
+fn remember(t: str) { push(history, "message: {t}") }
+fn name(n: int) -> str {
+    if !has(cache, n) { cache[n] = "name {n}" }
+    cache[n]
+}
+fn main() {}
+test "remember" { remember("x") }
+test "cache" { assert name(3) == "name 3" }
+test "long list" { push(history, "x") }
+test "background" { time.afterFunc(0, fn() { while true { sleep(1) } }) }
+test "slow" { sleep(0.05) }
+// has: LEAK   remember
+// has: test_finds_them.ratel:5 in remember keeps about
+// has: ok     cache
+// has: LEAK   long list
+// has: test_finds_them.ratel:3: history gets longer every time
+// has: LEAK   background
+// has: in the test: work in the background that had not ended after 2 seconds, 
+// has: no leak check: it takes too long
+// has: 5 of 5 tests passed, 4 checked for memory leaks: 3 with a leak
+//// run_finds_it
+// command: run --leaks
+let mut history: [str] = []
+fn main() {
+    for i in 0..60 { for j in 0..200 { push(history, "message {i} {j}") }
+        sleep(0.03) }
+    exit(1)
+}
+// has: this keeps growing
+// has: run_finds_it.ratel:4 in main: 
+// has: more in the second half, 
+//// clean
+// command: test
+fn work() -> int {
+    let mut xs: [int] = []
+    for i in 0..500 { push(xs, i) }
+    sum(xs)
+}
+fn main() {}
+test "work" { assert work() == 124750 }
+// out: ok     work
+// out: 1 of 1 tests passed, 1 checked for memory leaks: none found

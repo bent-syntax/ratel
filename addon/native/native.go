@@ -55,6 +55,15 @@ func (l *Library) Func(f any, name string) {
 	purego.RegisterFunc(f, at)
 }
 
+// System opens a library that belongs to the computer itself.
+func System(name string) (*Library, error) {
+	h, err := open(name)
+	if err != nil {
+		return nil, err
+	}
+	return &Library{h}, nil
+}
+
 var once sync.Once
 var runs, sherpa Library
 var failed error

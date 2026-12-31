@@ -33,6 +33,8 @@ var addons = map[string]string{
 	"speech": "speech to text", "wake": "wait for a wake word", "face": "find and recognise faces",
 	"model": "run any .onnx model", "dll": "functions of Windows and other libraries", "regex": "patterns, as in Python", "task": "work beside the rest of the program", "json": "JSON of any shape",
 	"whisper": "speech to text on a graphics card", "voice": "text to speech",
+	"bus": "talk to other programs over D-Bus (Linux)", "access": "what is in the windows of other programs (Linux)", "input": "a mouse and keyboard of your own (Linux)",
+	"glass": "pictures above everything, with text (Linux)", "tray": "an icon next to the clock, with a menu (Linux)",
 }
 
 // part is something to download. It always gives the same bytes: sha256 is checked before anything is used.

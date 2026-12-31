@@ -137,6 +137,7 @@ A test is not repeated, and says so, when it takes longer than 5 milliseconds, o
 ```
 ratel get                 which addons there are, and which are here
 ratel get speech          download one, with a check that the file is the right one. --os linux for another system
+ratel get --small whisper   without its two large models: for a computer without an NVIDIA card
 ```
 
 | | |

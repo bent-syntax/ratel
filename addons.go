@@ -124,9 +124,11 @@ func (p part) there(dir string) bool {
 
 // get is "ratel get".
 func get(args []string) error {
-	system, names := runtime.GOOS, []string(nil)
+	system, names, small := runtime.GOOS, []string(nil), false
 	for i := 0; i < len(args); i++ {
-		if args[i] == "--os" {
+		if args[i] == "--small" {
+			small = true
+		} else if args[i] == "--os" {
 			if i++; i >= len(args) || !slices.Contains([]string{"windows", "linux", "all"}, args[i]) {
 				return errors.New("--os needs windows, linux or all behind it")
 			}
@@ -156,7 +158,7 @@ func get(args []string) error {
 	}
 	for _, n := range names {
 		for _, p := range needs(n, system) {
-			if p.there(dir) {
+			if p.there(dir) || small && n == "whisper" && p.mb > 500 { // only the engine and whisper.small
 				continue
 			}
 			if err := p.download(dir); err != nil {

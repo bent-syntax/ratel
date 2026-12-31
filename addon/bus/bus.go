@@ -717,3 +717,15 @@ func (w *writer) one(k string, x any) error {
 	}
 	return nil
 }
+
+// Take gives f the text of every call to that path that brings one, and answers it with nothing.
+func (b *Bus) Take(path string, f func(text string)) {
+	b.Serve(path, func(m *Message) (string, []any, error) {
+		if len(m.Values) > 0 {
+			if s, ok := m.Values[0].(string); ok {
+				f(s)
+			}
+		}
+		return "", nil, nil
+	})
+}

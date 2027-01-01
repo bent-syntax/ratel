@@ -85,6 +85,26 @@ func TestFont(t *testing.T) {
 	if ink < 5000 {
 		t.Error("ink", ink)
 	}
+	file, _ := exec.Command("fc-match", "-f", "%{file} %{style}", "sans:medium").Output()
+	for _, px := range []int{13, 15, 24} {
+		g, err := NewFont(px, 480)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789éë?!" { // every letter shows
+			ink = 0
+			for _, b := range g.Cover(string(c), 2*px, 2*px, 4, px+px/2) {
+				ink += int(b)
+			}
+			if ink < 255 {
+				g.each(string(c), true, func(x int, slot uintptr) {
+					t.Errorf("%s, %d points: %c has ink %d, rows %d wide %d pitch %d buffer %x kind %d left %d top %d", file, px, c, ink, at[uint32](slot, 152), at[uint32](slot, 156),
+						at[int32](slot, 160), at[uintptr](slot, 168), at[uint8](slot, 178), at[int32](slot, 192), at[int32](slot, 196))
+				})
+			}
+		}
+		g.Close()
+	}
 }
 
 func TestCanvas(t *testing.T) {

@@ -64,8 +64,12 @@ func NewFont(px, weight int) (*Font, error) {
 	return f, nil
 }
 
+// at reads what C wrote, n bytes behind p. Not built into its caller: there Go reads two of them on one line from the same place.
+//
+//go:noinline
 func at[T any](p uintptr, n uintptr) T {
-	return **(**T)(unsafe.Pointer(&[]uintptr{p + n}[0]))
+	p += n
+	return **(**T)(unsafe.Pointer(&p))
 }
 
 // each loads letter after letter: x is where it starts, slot is what FreeType made of it.
